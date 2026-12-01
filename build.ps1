@@ -8,6 +8,13 @@ if (-not (Test-Path -LiteralPath $compiler)) {
 }
 if (-not (Test-Path -LiteralPath $compiler)) { throw "GBDK compiler not found. Set GBDK_HOME to your GBDK installation." }
 New-Item -ItemType Directory -Path (Join-Path $projectRoot 'release') -Force | Out-Null
+$gameSource = Get-Content -LiteralPath (Join-Path $projectRoot 'game\main.c') -Raw
+foreach ($match in [regex]::Matches($gameSource, '"([A-Z0-9 :<>?!]+)"')) {
+    $screenText = $match.Groups[1].Value
+    if ($screenText.Length -gt 20) {
+        throw "Game text exceeds the 20-column screen: $screenText"
+    }
+}
 if ($RegenerateArt) {
     & python (Join-Path $projectRoot 'game\make_assets.py')
     if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed.' }

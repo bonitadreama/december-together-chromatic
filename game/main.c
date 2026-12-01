@@ -220,7 +220,7 @@ static void render(void) {
     day_heading();
     if (game_mode==MODE_HOUSE) {
         draw_line(14,is_open(selected) ? item_names[selected] : "A OPEN THIS DOOR");
-        draw_line(16,"B CALENDAR START MENU");
+        draw_line(16,"B DAYS START MENU");
     } else if (game_mode==MODE_CHOOSE) {
         draw_line(14,item_prompts[selected]);
         draw_line(16,selected==0 ?
@@ -229,7 +229,7 @@ static void render(void) {
     } else if (game_mode==MODE_DETAIL) {
         draw_line(14,item_names[selected]);
         draw_line(16,selected==23 ? "A FINALE B RESTYLE" :
-            note_slot()!=255 ? "SELECT NOTE B RESTYLE" : "A BACK B RESTYLE");
+            note_slot()!=255 ? "SELECT NOTE B STYLE" : "A BACK B RESTYLE");
     } else {
         draw_line(14,"MADE THIS TOGETHER");
         draw_line(16,"A BACK B CALENDAR");
