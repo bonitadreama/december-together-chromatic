@@ -90,6 +90,59 @@ for x, y in [(3, 4), (10, 2), (13, 8), (9, 13), (2, 11)]:
 wd.polygon([(6, 12), (10, 12), (8, 15)], fill=3)
 wreath_tiles = [tile_bytes(wreath, x, y) for y in (0, 8) for x in (0, 8)]
 
+# Small, transparent decorations for the other 23 doors. Each occupies its own
+# sprite, so revealed days can stay on the house together without erasing art.
+def decoration(day):
+    icon = Image.new("P", (8, 8), 0)
+    p = ImageDraw.Draw(icon)
+    kinds = (
+        0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1,
+        6, 2, 3, 4, 5, 8, 7, 0, 1, 2, 3, 4, 0
+    )
+    kind = kinds[day]
+    if kind == 0:  # star
+        p.polygon([(4, 0), (5, 3), (7, 3), (6, 5), (7, 7),
+                   (4, 6), (1, 7), (2, 5), (0, 3), (3, 3)], fill=3)
+    elif kind == 1:  # candy cane
+        p.arc((1, 0, 6, 5), 180, 360, fill=2, width=2)
+        p.line((6, 3, 6, 7), fill=2, width=2)
+        p.point((6, 5), fill=3)
+    elif kind == 2:  # candle
+        p.rectangle((2, 3, 5, 7), fill=2)
+        p.polygon([(4, 0), (2, 3), (5, 3)], fill=3)
+    elif kind == 3:  # bow
+        p.polygon([(0, 1), (3, 3), (0, 5)], fill=2)
+        p.polygon([(7, 1), (4, 3), (7, 5)], fill=2)
+        p.rectangle((3, 2, 4, 4), fill=3)
+        p.line((3, 5, 2, 7), fill=3)
+        p.line((4, 5, 5, 7), fill=3)
+    elif kind == 4:  # gift
+        p.rectangle((1, 3, 6, 7), fill=2)
+        p.line((0, 3, 7, 3), fill=3)
+        p.line((4, 2, 4, 7), fill=3)
+        p.arc((0, 0, 4, 3), 0, 180, fill=3)
+        p.arc((3, 0, 7, 3), 0, 180, fill=3)
+    elif kind == 5:  # snowflake
+        p.line((4, 0, 4, 7), fill=3)
+        p.line((0, 4, 7, 4), fill=3)
+        p.line((1, 1, 6, 6), fill=2)
+        p.line((6, 1, 1, 6), fill=2)
+    elif kind == 6:  # ornament
+        p.ellipse((1, 2, 6, 7), fill=2)
+        p.rectangle((3, 0, 4, 2), fill=3)
+        p.point((3, 4), fill=3)
+    elif kind == 7:  # heart
+        p.polygon([(0, 2), (2, 1), (4, 3), (6, 1),
+                   (7, 2), (7, 4), (4, 7), (0, 4)], fill=2)
+        p.point((2, 3), fill=3)
+    else:  # memory gift tag
+        p.polygon([(1, 1), (5, 1), (7, 3), (7, 7), (1, 7)], fill=3)
+        p.point((5, 2), fill=2)
+        p.line((2, 5, 6, 5), fill=2)
+    return tile_bytes(icon, 0, 0)
+
+decoration_tiles = b"".join(decoration(day) for day in range(2, 25))
+
 
 def array(name, data, row=16):
     values = list(data)
@@ -106,12 +159,14 @@ extern const uint8_t bg_tiles[];
 extern const uint8_t bg_map[360];
 extern const char font_chars[];
 extern const uint8_t wreath_tiles[];
+extern const uint8_t decoration_tiles[];
 #endif
 """
 body = '#include "art.h"\n' + array("bg_tiles", b"".join(tiles))
 body += array("bg_map", mapping, 20)
 body += 'const char font_chars[] = "' + FONT_CHARS + '";\n'
 body += array("wreath_tiles", b"".join(wreath_tiles))
+body += array("decoration_tiles", decoration_tiles)
 (HERE / "art.h").write_text(header)
 (HERE / "art.c").write_text(body)
 scene.convert("RGB").resize((640, 576), Image.Resampling.NEAREST).save(HERE / "preview.png")

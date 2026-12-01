@@ -1,35 +1,45 @@
-# December Together: Chromatic day-one preview
+# December Together: Chromatic calendar
 
-A tiny, original Game Boy Color gingerbread house made for a person and their AI. This **day-one preview** is playable in a GBC emulator and produces a valid `.gbc` cartridge ROM. It has not been tested on a physical Chromatic.
+A tiny Game Boy Color gingerbread house for a person and their AI to decorate together. The [cartridge ROM](release/december-together-day1.gbc) runs in a GBC emulator and is intended for the ModRetro Chromatic. Physical hardware has not been tested yet.
 
-![The wreath saved by the path](screenshots/wreath-by-path.png)
+![The completed gingerbread house](screenshots/completed-house.png)
 
-## Play
+## Play together
 
-Load [`release/december-together-day1.gbc`](release/december-together-day1.gbc) in a Game Boy Color emulator. On the title screen, press **A** to open day one and reveal the peppermint wreath. Ask your AI, “Where should our wreath go: on the roof, by the door, or by the path?” Use **Left/Right** to choose its answer and **A** to hang it. Press **B** to move it later. The choice survives a restart when your emulator supports battery saves.
+1. Load the ROM in a Game Boy Color emulator. Ask your AI which door to visit, or choose the current December day.
+2. On the house, press **A** to open that door. Opening is saved immediately, so a restart will not reveal it twice.
+3. Follow that day's little invitation with your AI: name a star, make a wish, invent a snow story, or choose the wreath's location. On later days, your AI can also choose a **Pine**, **Berry**, or **Frost** style. Use **Left/Right** to select and **A** to hang it.
+4. Press **B** on the house to see the 24-door calendar. Use the D-pad to choose a day, then **A** to visit it. A **!** marks an opened door; a **?** marks one still waiting.
+5. Revisit an opened decoration with **A**. Press **B** on its detail view to change its style.
 
-The first press of A saves the reveal before placement. Reopening the game shows the same wreath rather than creating a second surprise.
+Day 6 is a gift for your AI, day 12 is an ornament designed by your AI for you, and day 17 is a Christmas memory. After hanging one of these, press **Select** on its detail view to write a 24-character label. In the label editor, use **Up/Down** to change a character, **Left/Right** or **A** to move, **B** to erase, and **Start** to save and return. Ask your AI for the words you want to keep. Day 24 opens a completed-house reveal.
 
-## What this preview includes
+The cartridge has no reliable calendar clock or ChatGPT connection. It lets the person choose any door, including earlier days, and the AI participates through conversation. The [December Together website](https://december-together-2026.bonitadreama.chatgpt.site/play/) is the richer connected experience; its state is separate from this cartridge.
 
-- Original four-color gingerbread house and wreath pixel art.
-- Day-one reveal, three wreath placements, and battery-backed save data.
-- A simple way to play with an AI: the AI chooses a placement in chat; the person selects it in the game.
+## Save and export your keepsake
 
-The remaining 23 doors, real date checks, personalized ornaments, gift notes, and automatic synchronization with the website are **not in this ROM yet**. The existing [December Together website](https://december-together-2026.bonitadreama.chatgpt.site/play/) is the full Advent experience. This cartridge preview saves locally to emulator or compatible cartridge RAM; it does not access anyone's ChatGPT account.
+The ROM uses battery-backed cartridge RAM. Use an emulator with save support, and keep its accompanying `.sav` or `.ram` file. The original day-one preview save is migrated automatically when the save remains beside the updated ROM under the same filename.
 
-## Build from source
+Export a readable record of all opened doors, styles, and your three labels:
 
-The main source is [`game/main.c`](game/main.c). Generated tiles and maps are committed in `game/art.c` and `game/art.h`, so building does not need Python. Install [GBDK 2020](https://gbdk.org/), then on Windows set `GBDK_HOME` to its directory and run:
+```powershell
+python game/export_keepsake.py path/to/your-save.sav
+```
+
+The command writes `your-save-keepsake.txt` beside the save. You can also choose a path with `--out keepsake.txt`. It reads the save without changing it. Screenshots can be saved from your emulator. Longer memories can be kept in the connected website or in your chat; the cartridge labels are limited to 24 characters each.
+
+## Build and check
+
+The cartridge is a standalone [GBDK 2020](https://gbdk.org/) C project. Generated tiles are committed, so Python is not needed for an ordinary build. On Windows, set `GBDK_HOME` to your GBDK installation if it is not on the default ModRetro toolchain path, then run:
 
 ```powershell
 ./build.ps1
 ```
 
-To regenerate the original pixel art from [`game/make_assets.py`](game/make_assets.py), install Pillow and run `./build.ps1 -RegenerateArt`. The build produces `release/december-together-day1.gbc` with a GBC-only, MBC5 + battery-backed 8 KiB RAM cartridge header. A flash cartridge must support that mapper and save RAM; hardware behavior still needs a volunteer tester.
+To regenerate the original pixel art, install Pillow and run `./build.ps1 -RegenerateArt`. The build produces the GBC-only ROM with an MBC5 mapper and 8 KiB of battery-backed RAM. For an automated emulator playthrough, install PyBoy and Pillow, then run `python game/playtest.py`. The playthrough opens all 24 doors, writes the three labels, reloads the save, and checks migration from the first preview.
 
-For an automated emulator check, install PyBoy and Pillow, then run `python game/playtest.py`. It opens day one, places the wreath, restarts the game, and verifies that the saved screen matches.
+The ROM has been built and played in PyBoy. A Chromatic or flash cartridge still needs a hardware test. It must support MBC5 and battery save RAM.
 
 ## Sharing and rights
 
-This preview was made for sharing with friends and testers. The game source and art are original; GBDK and PyBoy are build and test tools, not bundled here. A public source license should be chosen before publishing a repository intended for reuse or modification.
+This game and its pixel art are original. GBDK and PyBoy are build and test tools and are not bundled. There is not yet a public source license; choose one before inviting others to modify or redistribute the source.
