@@ -2,6 +2,7 @@
 #include <gb/cgb.h>
 #include <stdint.h>
 #include "art.h"
+#include "music.h"
 
 /* Battery SRAM: V2 accepts the original six-byte day-one save. */
 #define SAVE ((volatile uint8_t *)0xA000)
@@ -12,6 +13,7 @@
 #define MODE_HELP 4
 #define MODE_FINALE 5
 #define MODE_NOTE 6
+#define MODE_SETTINGS 7
 
 static const palette_color_t house_palette[4] = {
     RGB8(17,43,57), RGB8(163,83,48), RGB8(255,236,197), RGB8(246,188,91)
@@ -52,6 +54,7 @@ static uint8_t choices[24]; /* 255: revealed, still waiting to be hung. */
 static char notes[3][24]; /* AI gift, user ornament, memory tag. */
 static uint8_t selected, pending, game_mode, last_keys, row_buffer[20];
 static uint8_t note_cursor;
+static uint8_t music_enabled = 1;
 
 static uint8_t note_slot(void) {
     return selected==5 ? 0 : selected==11 ? 1 : selected==16 ? 2 : 255;
@@ -69,11 +72,14 @@ static void save_write(void) {
     for (i=0;i!=24;++i) { SAVE[6+i]=choices[i]; sum^=choices[i]; }
     for (i=0;i!=72;++i) { SAVE[30+i]=notes[i/24][i%24]; sum^=notes[i/24][i%24]; }
     SAVE[102]=sum;
+    SAVE[103]=0x4D; /* Separate setting extension preserves V3 checksum. */
+    SAVE[104]=music_enabled;
     DISABLE_RAM;
 }
 static void save_read(void) {
     uint8_t i, sum=0x5A, valid=1, migrate=0;
     ENABLE_RAM;
+    music_enabled = (SAVE[103]==0x4D && SAVE[104]<=1) ? SAVE[104] : 1;
     for (i=0;i!=72;++i) notes[i/24][i%24]=' ';
     if (SAVE[0]==0xD2 && (SAVE[1]==0x28 || SAVE[1]==0x27) && SAVE[2]==1) {
         for (i=0;i!=3;++i) { opened[i]=SAVE[3+i]; sum^=opened[i]; }
@@ -186,11 +192,19 @@ static void draw_note(void) {
 }
 static void render(void) {
     uint8_t i;
-    if (game_mode==MODE_CALENDAR || game_mode==MODE_HELP || game_mode==MODE_NOTE) {
+    if (game_mode==MODE_CALENDAR || game_mode==MODE_HELP ||
+        game_mode==MODE_NOTE || game_mode==MODE_SETTINGS) {
         for (i=0;i!=40;++i) hide_sprite(i);
         for (i=0;i!=18;++i) draw_line(i,"");
         if (game_mode==MODE_CALENDAR) draw_calendar();
         else if (game_mode==MODE_NOTE) draw_note();
+        else if (game_mode==MODE_SETTINGS) {
+            draw_line(2,"COZY SETTINGS");
+            draw_line(5,music_enabled ? "MUSIC ON" : "MUSIC OFF");
+            draw_line(8,"A TOGGLE MUSIC");
+            draw_line(11,"SELECT HOW TO PLAY");
+            draw_line(16,"B BACK TO HOUSE");
+        }
         else {
             draw_line(2,"BUILD WITH YOUR AI");
             draw_line(5,"B OPENS THE CALENDAR");
@@ -198,7 +212,7 @@ static void render(void) {
             draw_line(9,"AI CHOOSES A STYLE");
             draw_line(11,"YOU SET IT IN GAME");
             draw_line(14,"NO DATE CLOCK INSIDE");
-            draw_line(16,"SELECT EDITS 3 GIFTS");
+            draw_line(16,"A OR B BACK TO MENU");
         }
         return;
     }
@@ -206,7 +220,7 @@ static void render(void) {
     day_heading();
     if (game_mode==MODE_HOUSE) {
         draw_line(14,is_open(selected) ? item_names[selected] : "A OPEN THIS DOOR");
-        draw_line(16,"B CALENDAR START HELP");
+        draw_line(16,"B CALENDAR START MENU");
     } else if (game_mode==MODE_CHOOSE) {
         draw_line(14,item_prompts[selected]);
         draw_line(16,selected==0 ?
@@ -231,7 +245,10 @@ void main(void) {
     set_bkg_tiles(0,0,20,18,bg_map);
     set_sprite_data(0,4,wreath_tiles);
     set_sprite_data(4,23,decoration_tiles);
-    save_read(); render();
+    save_read();
+    music_init(music_enabled);
+    add_VBL(music_tick);
+    render();
     SHOW_BKG; SHOW_SPRITES; DISPLAY_ON;
     while (1) {
         wait_vbl_done();
@@ -245,7 +262,7 @@ void main(void) {
                 game_mode=choices[selected]==255 ? MODE_CHOOSE : MODE_DETAIL;
                 changed=1;
             } else if (pressed & J_B) { game_mode=MODE_CALENDAR; changed=1; }
-            else if (pressed & J_START) { game_mode=MODE_HELP; changed=1; }
+            else if (pressed & J_START) { game_mode=MODE_SETTINGS; changed=1; }
         } else if (game_mode==MODE_CALENDAR) {
             if (pressed & J_LEFT) { selected=(selected+23)%24; changed=1; }
             else if (pressed & J_RIGHT) { selected=(selected+1)%24; changed=1; }
@@ -285,7 +302,14 @@ void main(void) {
             else if (pressed & J_B) {
                 notes[slot][note_cursor]=' '; save_write(); changed=1;
             } else if (pressed & J_START) { game_mode=MODE_DETAIL; changed=1; }
-        } else if (pressed & (J_A|J_B)) { game_mode=MODE_HOUSE; changed=1; }
+        } else if (game_mode==MODE_SETTINGS) {
+            if (pressed & J_A) {
+                music_enabled=!music_enabled;
+                music_set_enabled(music_enabled);
+                save_write(); changed=1;
+            } else if (pressed & J_B) { game_mode=MODE_HOUSE; changed=1; }
+            else if (pressed & J_SELECT) { game_mode=MODE_HELP; changed=1; }
+        } else if (pressed & (J_A|J_B)) { game_mode=MODE_SETTINGS; changed=1; }
         if (changed) render();
     }
 }

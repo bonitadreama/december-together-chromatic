@@ -14,7 +14,7 @@ if ($RegenerateArt) {
 }
 Push-Location -LiteralPath $projectRoot
 try {
-    & $compiler '-Wm-yC' '-Wm-yt0x1B' '-Wm-ya1' '-Wm-ynDECTOGETHER' '-o' 'release\december-together-day1.gbc' 'game\main.c' 'game\art.c'
+    & $compiler '-Wm-yC' '-Wm-yt0x1B' '-Wm-ya1' '-Wm-ynDECTOGETHER' '-o' 'release\december-together-day1.gbc' 'game\main.c' 'game\art.c' 'game\music.c'
 } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'ROM build failed.' }
 Write-Host (Join-Path $projectRoot 'release\december-together-day1.gbc')
