@@ -1,0 +1,19 @@
+# Native editor scaffold is not used by this C ROM.
+assets/
+plugins/
+project/
+project.gbsproj
+LICENSE
+release/playtest/
+release/distribution/
+release/*.zip
+game/preview.png
+*.asm
+*.ihx
+*.lst
+*.map
+*.noi
+*.o
+*.rel
+*.sym
+*.ram
